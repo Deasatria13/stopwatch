@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Downhill Stopwatches — Pro Event</title>
+
+  <!-- SheetJS untuk import/export Excel (client-side) -->
+  <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+
+  <style>
+    /* ===========================
+       THEME / LAYOUT
+       =========================== */
+    :root {
+      --bg: #071129;
+      --card: #061226;
+      --muted: #9fb0c8;
+      --text: #e8f2fb;
+      --accent: #22c55e;
+      --primary: #3b82f6;
+      --glass: rgba(255, 255, 255, 0.02);
+      --border: rgba(255, 255, 255, 0.06);
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(2, 6, 23, .6);
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1000px 400px at 10% 10%, rgba(59, 130, 246, 0.05), transparent), linear-gradient(160deg, #041026 0%, #071129 60%, #041026 100%);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px;
+    }
+
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--primary), #2563eb);
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.12);
+    }
+
+    .heading {
+      font-size: 18px;
+      font-weight: 700
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      background: var(--glass);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 10px;
+      min-width: 160px;
+    }
+
+    .file-input {
+      padding: 6px 8px
+    }
+
+    button {
+      border: 0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      color: #fff;
+      font-weight: 700;
+      display: inline-flex;
+      gap: 8px;
+      align-items: center
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted)
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg, var(--primary), #2563eb)
+    }
+
+    .btn-success {
+      background: linear-gradient(90deg, var(--accent), #16a34a)
+    }
+
+    .btn-warn {
+      background: linear-gradient(90deg, #f59e0b, #d97706)
+    }
+
+    .btn-danger {
+      background: linear-gradient(90deg, #ef4444, #dc2626);
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+      padding: 18px
+    }
+
+    @media(min-width:1000px) {
+      .grid {
+        grid-template-columns: 1.6fr .8fr
+      }
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.01);
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border)
+    }
+
+    .muted {
+      color: var(--muted)
+    }
+
+    .right {
+      margin-left: auto
+    }
+
+    /* table */
+    .table-wrap {
+      overflow: auto;
+      max-height: 560px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.02)
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 820px
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      text-align: center;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.02);
+      font-size: 14px
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.2));
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase
+    }
+
+    tr.running {
+      background: linear-gradient(90deg, rgba(59, 130, 246, 0.04), transparent)
+    }
+
+    tr.finished {
+      background: linear-gradient(90deg, rgba(34, 197, 94, 0.04), transparent)
+    }
+
+    .input-inline {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.01);
+      border: 1px solid rgba(255, 255, 255, 0.02);
+      color: var(--text)
+    }
+
+    .nowrap {
+      white-space: nowrap
+    }
+
+    .actions button {
+      padding: 6px 8px;
+      font-size: 13px
+    }
+
+    .footer {
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+    /* modal (import preview) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 12, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999
+    }
+
+    .modal {
+      background: var(--card);
+      padding: 16px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 900px;
+      border: 1px solid var(--border)
+    }
+
+    .modal h3 {
+      margin: 0 0 8px 0
+    }
+
+    .modal .map-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 8px 0
+    }
+
+    .chip {
+      display: inline-block;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px
+    }
+
+    .kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas;
+      border-radius: 6px;
+      padding: 2px 6px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.01);
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    /* print styles for leaderboard */
+    @media print {
+      body {
+        background: #fff;
+        color: #000
+      }
+
+      .card,
+      .toolbar,
+      .header,
+      .modal-backdrop {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block
+      }
+    }
+
+    .tooltip {
+      position: relative
+    }
+
+    .tooltip[data-tip]:hover::after {
+      content: attr(data-tip);
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111;
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      font-size: 12px;
+      z-index: 50;
+    }
+
+    /* small helpers */
+    .hidden {
+      display: none
+    }
+
+    .center {
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="header">
+        <div class="brand">
+          <div class="logo">DH</div>
+          <div>
+            <div class="heading">Downhill Stopwatches — Pro Event</div>
+            <div class="sub">Versi event — import preview, template XLSX, printable leaderboard, undo</div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:12px; align-items:center">
+          <div class="chip">⌚ <span id="now">--:--:--</span></div>
+          <div class="chip muted" id="stats">0 peserta</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="controls">
+          <input id="raceNoInput" type="number" placeholder="No Race (opsional)" />
+          <input id="teamInput" type="text" placeholder="Team (opsional)" />
+          <input id="nameInput" type="text" placeholder="Nama peserta (Enter untuk tambah)" />
+          <button class="btn-primary" id="addBtn">➕ Tambah</button>
+
+          <label for="fileImport" class="btn-ghost tooltip" data-tip="Pilih file .xlsx / .csv lalu klik Preview">
+            ⬆️ Pilih File
+            <input id="fileImport" class="file-input hidden" type="file" accept=".xlsx,.xls,.csv" />
+          </label>
+          <button class="btn-primary" id="previewImportBtn">🔍 Preview Import</button>
+          <button class="btn-ghost" id="downloadTemplate">📄 Unduh Template</button>
+          <button class="btn-ghost" id="undoBtn">↶ Undo</button>
+        </div>
+
+        <div class="right controls">
+          <button class="btn-ghost" id="exportCsv">⬇️ Export CSV</button>
+          <button class="btn-success" id="exportXlsx">⬇️ Export XLSX</button>
+          <button class="btn-warn" id="startAll">▶️ Start Semua</button>
+          <button class="btn-warn" id="finishAll">⏹ Finish Semua</button>
+          <button class="btn-danger" id="clearAll">♻️ Reset Semua</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <!-- LEFT: Participants -->
+        <section class="panel">
+          <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px">
+            <strong>Peserta</strong>
+            <div class="muted">Gunakan kolom untuk edit inline. Pilih baris untuk bulk action.</div>
+            <div style="margin-left:auto; display:flex; gap:8px; align-items:center">
+              <button class="btn-primary" id="startSelected">▶ Selected</button>
+              <button class="btn-warn" id="finishSelected">⏹ Selected</button>
+              <button class="btn-danger" id="removeSelected">✖ Selected</button>
+              <button class="btn-ghost" id="sortDuration">↕️ Sort by Dur</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="activeTable" aria-label="Tabel peserta">
+              <thead>
+                <tr>
+                  <th><input type="checkbox" id="selectAll" title="Select all" /></th>
+                  <th>#</th>
+                  <th>No Race</th>
+                  <th>Nama</th>
+                  <th>Team</th>
+                  <th>Start</th>
+                  <th>Finish</th>
+                  <th>Durasi</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="activeBody"></tbody>
+            </table>
+          </div>
+
+          <div class="footer">
+            Data disimpan di localStorage. Pastikan panitia pakai <strong>template</strong> untuk konsistensi. Preview
+            import wajib dikonfirmasi.
+          </div>
+        </section>
+
+        <!-- RIGHT: Leaderboard -->
+        <section class="panel">
+          <div style="display:flex; align-items:center; gap:8px">
+            <strong>🏆 Leaderboard</strong>
+            <div class="muted" style="margin-left:auto; display:flex; gap:8px; align-items:center">
+              <label class="muted"><input type="checkbox" id="hideDnfs" /> Sembunyikan DNF</label>
+              <button class="btn-primary" id="printBtn">🖨️ Print</button>
+            </div>
+          </div>
+
+          <div style="margin-top:8px" class="table-wrap">
+            <table id="rankTable">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>No Race</th>
+                  <th>Nama</th>
+                  <th>Team</th>
+                  <th>Durasi</th>
+                </tr>
+              </thead>
+              <tbody id="rankBody"></tbody>
+            </table>
+          </div>
+
+          <div class="footer muted">Klik durasi untuk menyalin. Leaderboard auto-sort tercepat ke atas.</div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Import Preview & Mapping -->
+  <div class="modal-backdrop" id="modalPreview">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">Preview Import — Konfirmasi Mapping</h3>
+      <div class="muted">Periksa 10 baris pertama. Pilih kolom yang sesuai, lalu Import.</div>
+      <div style="display:flex; gap:12px; margin-top:12px; align-items:center; flex-wrap:wrap">
+        <div>
+          <label class="muted">Pilih header Nama:</label>
+          <select id="mapName" class="input-inline"></select>
+        </div>
+        <div>
+          <label class="muted">Pilih header Team:</label>
+          <select id="mapTeam" class="input-inline"></select>
+        </div>
+        <div>
+          <label class="muted">Pilih header No Race:</label>
+          <select id="mapRace" class="input-inline"></select>
+        </div>
+        <div>
+          <label class="muted">Pilih header Start:</label>
+          <select id="mapStart" class="input-inline"></select>
+        </div>
+        <div>
+          <label class="muted">Pilih header Finish:</label>
+          <select id="mapFinish" class="input-inline"></select>
+        </div>
+      </div>
+
+      <div
+        style="margin-top:12px; max-height:320px; overflow:auto; border-top:1px solid var(--border); padding-top:12px">
+        <table style="width:100%; border-collapse:collapse">
+          <thead>
+            <tr id="previewHeader"></tr>
+          </thead>
+          <tbody id="previewBody"></tbody>
+        </table>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:12px; justify-content:flex-end">
+        <button class="btn-ghost" id="cancelPreview">Batal</button>
+        <button class="btn-primary" id="confirmImport">✅ Import</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       Downhill Stopwatches — Pro Event
+       Single-file app with:
+       - import preview + mapping (SheetJS)
+       - template XLSX export
+       - undo (simple last action restore)
+       - printable leaderboard
+       - bulk selection + actions
+       - code structured & commented for maintainability
+       ========================================================================= */
+
+    (() => {
+      'use strict';
+
+      /* -------------------------
+         Helpers
+      ------------------------- */
+      const $ = (s, el = document) => el.querySelector(s);
+      const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+      const pad = (n, w = 2) => String(n).padStart(w, '0');
+
+      function formatClock(d = new Date()) { return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
+
+      function formatMs(ms) {
+        if (ms == null || isNaN(ms)) return '';
+        const sign = ms < 0 ? '-' : '';
+        ms = Math.abs(ms);
+        const h = Math.floor(ms / 3600000);
+        const m = Math.floor((ms % 3600000) / 60000);
+        const s = Math.floor((ms % 60000) / 1000);
+        const ms3 = Math.floor(ms % 1000);
+        const hh = h > 0 ? `${h}:` : '';
+        const mm = h > 0 ? pad(m, 2) : String(m).padStart(2, '0');
+        return `${sign}${hh}${mm}:${pad(s)}.${pad(ms3, 3)}`;
+      }
+
+      function formatTimestamp(ms) {
+        if (!ms) return '';
+        const d = new Date(ms);
+        return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(ms % 1000, 3)}`;
+      }
+
+      function escapeHtml(s = '') {
+        return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "\'": '&#39;' }[c]));
+      }
+
+      function toast(msg, time = 1200) {
+        const t = document.createElement('div'); t.className = 'toast'; t.style.position = 'fixed'; t.style.left = '50%'; t.style.transform = 'translateX(-50%)'; t.style.bottom = '18px'; t.style.background = 'rgba(0,0,0,.8)'; t.style.color = '#fff'; t.style.padding = '10px 14px'; t.style.borderRadius = '10px'; t.textContent = msg;
+        document.body.appendChild(t); setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .2s'; setTimeout(() => t.remove(), 250) }, time);
+      }
+
+      /* -------------------------
+         State & persistence
+      ------------------------- */
+      const STORAGE_KEY = 'downhill-pro-event-v1';
+      let state = {
+        seq: 1,
+        participants: [], // {id, raceNo, name, team, start, finish, running}
+      };
+      let lastSnapshot = null; // for undo
+
+      function saveStateSnapshot() { lastSnapshot = JSON.parse(JSON.stringify(state)); }
+      function undoLast() { if (lastSnapshot) { state = lastSnapshot; lastSnapshot = null; saveState(); renderAll(); toast('Undo berhasil'); } else toast('Tidak ada yang di-undo'); }
+
+      function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { } }
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) state = JSON.parse(raw);
+        } catch (e) { }
+      }
+
+      /* -------------------------
+         Core CRUD
+      ------------------------- */
+      function addParticipant({ raceNo = '', name = 'Peserta', team = '' } = {}) {
+        saveStateSnapshot();
+        const id = 'P' + state.seq++;
+        state.participants.push({ id, raceNo: raceNo || '', name: String(name).trim(), team: team || '', start: null, finish: null, running: false });
+        saveState(); renderAll();
+        return id;
+      }
+
+      function startParticipant(id) { const p = findById(id); if (!p || p.running) return; saveStateSnapshot(); p.start = Date.now(); p.finish = null; p.running = true; saveState(); renderAll(); }
+      function finishParticipant(id) { const p = findById(id); if (!p || !p.running) return; saveStateSnapshot(); p.finish = Date.now(); p.running = false; saveState(); renderAll(); }
+      function resetParticipant(id) { const p = findById(id); if (!p) return; saveStateSnapshot(); p.start = null; p.finish = null; p.running = false; saveState(); renderAll(); }
+      function removeParticipant(id) { saveStateSnapshot(); state.participants = state.participants.filter(x => x.id !== id); saveState(); renderAll(); }
+
+      function findById(id) { return state.participants.find(x => x.id === id); }
+      function durationMs(p) { if (!p) return null; if (p.start && p.finish) return p.finish - p.start; if (p.start && p.running) return Date.now() - p.start; return null; }
+
+      /* -------------------------
+         Render UI
+      ------------------------- */
+      const activeBody = $('#activeBody'), rankBody = $('#rankBody');
+
+      function renderActive() {
+        const rows = state.participants.map((p, idx) => {
+          const dms = durationMs(p);
+          const cls = p.running ? 'running' : (p.finish ? 'finished' : '');
+          return `<tr class="${cls}" data-id="${p.id}">
+        <td class="nowrap"><input type="checkbox" class="row-chk" data-id="${p.id}" /></td>
+        <td>${idx + 1}</td>
+        <td><input data-field="raceNo" class="input-inline" value="${escapeHtml(p.raceNo || '')}" /></td>
+        <td><input data-field="name" class="input-inline" value="${escapeHtml(p.name || '')}" /></td>
+        <td><input data-field="team" class="input-inline" value="${escapeHtml(p.team || '')}" /></td>
+        <td class="nowrap">${formatTimestamp(p.start)}</td>
+        <td class="nowrap">${formatTimestamp(p.finish)}</td>
+        <td class="nowrap duration">${formatMs(dms)}</td>
+        <td class="nowrap">${p.running ? '⏱️ Berjalan' : (p.finish ? '✅ Selesai' : '⏸️ Siap')}</td>
+        <td class="actions nowrap">
+          <button class="btn-primary action" data-act="start">▶</button>
+          <button class="btn-warn action" data-act="finish">⏹</button>
+          <button class="btn-ghost action" data-act="reset">↺</button>
+          <button class="btn-danger action" data-act="remove">✖</button>
+        </td>
+      </tr>`;
+        }).join('');
+        activeBody.innerHTML = rows || `<tr><td colspan="10" class="muted">Belum ada peserta. Tambahkan atau import dari Excel.</td></tr>`;
+      }
+
+      function renderRank() {
+        const finished = state.participants.map(p => ({ ...p, d: durationMs(p) }))
+          .filter(p => p.d != null && !isNaN(p.d))
+          .sort((a, b) => a.d - b.d);
+
+        const hideDnfs = $('#hideDnfs').checked;
+        const rows = finished.filter(p => !hideDnfs || p.d != null).map((p, i) =>
+          `<tr data-id="${p.id}">
+        <td>${i + 1}</td>
+        <td>${escapeHtml(p.raceNo || '')}</td>
+        <td>${escapeHtml(p.name || '')}</td>
+        <td>${escapeHtml(p.team || '')}</td>
+        <td class="nowrap copyable">${formatMs(p.d)}</td>
+      </tr>`
+        ).join('');
+
+        rankBody.innerHTML = rows || `<tr><td colspan="5" class="muted">Belum ada yang finish.</td></tr>`;
+      }
+
+      function renderStats() {
+        $('#stats').textContent = `${state.participants.length} peserta • ${state.participants.filter(p => p.running).length} berjalan`;
+      }
+
+      function renderAll() { renderActive(); renderRank(); renderStats(); }
+
+      /* -------------------------
+         Event wiring
+      ------------------------- */
+      $('#addBtn').addEventListener('click', () => {
+        const name = $('#nameInput').value.trim();
+        const team = $('#teamInput').value.trim();
+        const raceNo = $('#raceNoInput').value.trim();
+        if (!name) { $('#nameInput').focus(); return; }
+        addParticipant({ raceNo, name, team });
+        $('#nameInput').value = ''; $('#teamInput').value = ''; $('#raceNoInput').value = '';
+      });
+
+      $('#nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#addBtn').click(); });
+
+      // row actions
+      activeBody.addEventListener('click', (e) => {
+        const tr = e.target.closest('tr'); if (!tr) return;
+        const id = tr.dataset.id;
+        if (e.target.classList.contains('action')) {
+          const a = e.target.dataset.act;
+          if (a === 'start') startParticipant(id);
+          if (a === 'finish') finishParticipant(id);
+          if (a === 'reset') resetParticipant(id);
+          if (a === 'remove') { if (confirm('Hapus peserta ini?')) removeParticipant(id); }
+        }
+      });
+
+      // inline edits
+      activeBody.addEventListener('input', (e) => {
+        const input = e.target; const tr = input.closest('tr'); if (!tr) return;
+        const id = tr.dataset.id; const p = findById(id); if (!p) return;
+        const field = input.dataset.field;
+        if (field === 'name') p.name = input.value;
+        if (field === 'team') p.team = input.value;
+        if (field === 'raceNo') p.raceNo = input.value;
+        saveState(); renderRank(); renderStats();
+      });
+
+      // selection helpers
+      $('#selectAll').addEventListener('change', (e) => {
+        const checked = e.target.checked;
+        $$('.row-chk').forEach(cb => cb.checked = checked);
+      });
+
+      function getSelectedIds() { return $$('.row-chk').filter(cb => cb.checked).map(cb => cb.dataset.id); }
+
+      $('#startSelected').addEventListener('click', () => getSelectedIds().forEach(id => startParticipant(id)));
+      $('#finishSelected').addEventListener('click', () => getSelectedIds().forEach(id => finishParticipant(id)));
+      $('#removeSelected').addEventListener('click', () => {
+        const ids = getSelectedIds(); if (!ids.length) return toast('Pilih peserta dulu'); if (confirm(`Hapus ${ids.length} peserta terpilih?`)) ids.forEach(id => removeParticipant(id));
+      });
+
+      $('#sortDuration').addEventListener('click', () => {
+        saveStateSnapshot();
+        state.participants.sort((a, b) => {
+          const da = durationMs(a) ?? Infinity; const db = durationMs(b) ?? Infinity;
+          return da - db;
+        });
+        saveState(); renderAll();
+      });
+
+      $('#startAll').addEventListener('click', () => state.participants.forEach(p => { if (!p.running) startParticipant(p.id) }));
+      $('#finishAll').addEventListener('click', () => state.participants.forEach(p => { if (p.running) finishParticipant(p.id) }));
+      $('#clearAll').addEventListener('click', () => { if (confirm('Hapus semua data?')) { saveStateSnapshot(); state = { seq: 1, participants: [] }; saveState(); renderAll(); } });
+
+      // copy duration on leaderboard
+      rankBody.addEventListener('click', (e) => {
+        const td = e.target.closest('.copyable'); if (!td) return;
+        navigator.clipboard.writeText(td.textContent.trim()); toast('Durasi disalin');
+      });
+
+      // keyboard quick actions
+      document.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        if (e.key.toLowerCase() === 'u') undoLast();
+      });
+
+      $('#undoBtn').addEventListener('click', () => undoLast());
+
+      $('#hideDnfs').addEventListener('change', () => renderRank());
+
+      $('#printBtn').addEventListener('click', () => {
+        // Create a printable view: open new window with leaderboard table
+        const w = window.open('', '_blank');
+        const rows = rankBody.innerHTML;
+        const html = `
+      <html><head><title>Leaderboard Print</title>
+      <style>body{font-family:Arial,Helvetica,sans-serif;margin:20px;color:#000} table{width:100%;border-collapse:collapse} th,td{padding:8px;border:1px solid #222;text-align:center} th{background:#f0f0f0}</style>
+      </head><body>
+      <h2>Leaderboard — Downhill Event</h2>
+      <table><thead>${$('#rankTable thead').innerHTML}</thead><tbody>${rows}</tbody></table>
+      </body></html>`;
+        w.document.write(html); w.document.close(); w.print();
+      });
+
+      /* -------------------------
+         Clock & live updates
+      ------------------------- */
+      function tick() {
+        $('#now').textContent = formatClock(new Date());
+        $$('#activeBody tr').forEach(tr => {
+          const id = tr.dataset.id; const p = findById(id); if (!p) return;
+          const cell = tr.querySelector('.duration'); if (cell) cell.textContent = formatMs(durationMs(p));
+        });
+        renderRank(); requestAnimationFrame(tick);
+      }
+
+      /* -------------------------
+         Export / Template
+      ------------------------- */
+      function participantsToRows() {
+        const hdr = ['No', 'No Race', 'Nama', 'Team', 'Start', 'Finish', 'Duration(ms)', 'Duration'];
+        const rows = state.participants.map((p, i) => {
+          const d = (p.start && p.finish) ? (p.finish - p.start) : '';
+          return [
+            i + 1, p.raceNo || '', p.name || '', p.team || '',
+            p.start ? formatTimestamp(p.start) : '',
+            p.finish ? formatTimestamp(p.finish) : '',
+            d || '', d ? formatMs(d) : ''
+          ];
+        });
+        return [hdr, ...rows];
+      }
+
+      $('#exportCsv').addEventListener('click', () => {
+        const rows = participantsToRows();
+        const csv = rows.map(r => r.map(v => {
+          if (v == null) v = '';
+          const s = String(v);
+          return (s.includes(',') || s.includes('"') || s.includes('\n')) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'downhill-results.csv';
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      });
+
+      $('#exportXlsx').addEventListener('click', () => {
+        try {
+          const rows = participantsToRows();
+          const ws = XLSX.utils.aoa_to_sheet(rows);
+          ws['!cols'] = [{ wpx: 40 }, { wpx: 60 }, { wpx: 160 }, { wpx: 120 }, { wpx: 110 }, { wpx: 110 }, { wpx: 90 }, { wpx: 120 }];
+          const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Results');
+          XLSX.writeFile(wb, 'downhill-results.xlsx');
+        } catch (e) { console.error(e); toast('Gagal export XLSX'); }
+      });
+
+      // create a template xlsx with headers & an example row
+      $('#downloadTemplate').addEventListener('click', () => {
+        const hdr = [['No', 'No Race', 'Nama', 'Team', 'Start', 'Finish', 'Duration(ms)'],
+        ['1', '1', 'Rider Example', 'Team A', '08:30:12.000', '08:32:45.500', '133500']];
+        const ws = XLSX.utils.aoa_to_sheet(hdr);
+        ws['!cols'] = [{ wpx: 40 }, { wpx: 60 }, { wpx: 160 }, { wpx: 120 }, { wpx: 110 }, { wpx: 110 }, { wpx: 90 }];
+        const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Template');
+        XLSX.writeFile(wb, 'downhill-template.xlsx');
+        toast('Template diunduh');
+      });
+
+      /* -------------------------
+         Import preview + mapping
+         - parse file with SheetJS, show up to 10 rows
+         - allow user to map columns before import
+      ------------------------- */
+      let lastParsed = null;
+      $('#previewImportBtn').addEventListener('click', async () => {
+        const f = $('#fileImport').files && $('#fileImport').files[0];
+        if (!f) return toast('Pilih file terlebih dahulu (xlsx/csv).');
+        $('#modalPreview').style.display = 'flex';
+        try {
+          const data = await readFileAsBinary(f);
+          const wb = XLSX.read(data, { type: 'binary' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+          if (!aoa || aoa.length === 0) { toast('File kosong'); $('#modalPreview').style.display = 'none'; return; }
+
+          // detect header or not
+          let headerRow = aoa[0].map(c => String(c || '').trim());
+          let hasHeader = headerRow.some(h => /nama|name|team|race|no|start|finish/i.test(h));
+          let previewRows = aoa.slice(hasHeader ? 0 : 0, 10); // show header if exists, else raw rows
+
+          lastParsed = { aoa, hasHeader };
+
+          // fill select mapping options
+          const cols = aoa[0].length;
+          const opts = [];
+          for (let c = 0; c < cols; c++) {
+            const label = aoa[0][c] ? String(aoa[0][c]) : `Col ${c + 1}`;
+            opts.push({ idx: c, label });
+          }
+          fillSelect('#mapName', opts);
+          fillSelect('#mapTeam', opts);
+          fillSelect('#mapRace', opts);
+          fillSelect('#mapStart', opts);
+          fillSelect('#mapFinish', opts);
+
+          // default tries to auto-map common names
+          autoMap(headerRow);
+
+          // render preview table
+          renderPreviewTable(aoa, hasHeader);
+        } catch (err) {
+          console.error(err); toast('Gagal membaca file. Pastikan format benar.');
+          $('#modalPreview').style.display = 'none';
+        }
+      });
+
+      $('#cancelPreview').addEventListener('click', () => { $('#modalPreview').style.display = 'none'; lastParsed = null; });
+
+      $('#confirmImport').addEventListener('click', () => {
+        if (!lastParsed) { toast('Tidak ada preview'); return; }
+        // read mapping
+        const map = {
+          name: Number($('#mapName').value),
+          team: Number($('#mapTeam').value),
+          raceNo: Number($('#mapRace').value),
+          start: Number($('#mapStart').value),
+          finish: Number($('#mapFinish').value)
+        };
+        // apply import
+        const { aoa, hasHeader } = lastParsed;
+        const startRow = hasHeader ? 1 : 0;
+        let added = 0; saveStateSnapshot();
+        for (let r = startRow; r < aoa.length; r++) {
+          const row = aoa[r];
+          if (!row || row.length === 0) continue;
+          const name = safeCell(row[map.name]) || '';
+          if (!name.trim()) continue; // skip if no name
+          const team = safeCell(row[map.team]) || '';
+          const raceNo = safeCell(row[map.raceNo]) || '';
+          const startVal = row[map.start];
+          const finishVal = row[map.finish];
+          const startTs = parsePossibleTimestamp(startVal);
+          const finishTs = parsePossibleTimestamp(finishVal);
+          state.participants.push({
+            id: 'P' + state.seq++,
+            raceNo, name: String(name).trim(), team,
+            start: startTs, finish: finishTs, running: !!(startTs && !finishTs)
+          });
+          added++;
+        }
+        saveState(); renderAll(); lastParsed = null; $('#modalPreview').style.display = 'none';
+        toast(`Import selesai: ${added} peserta`);
+      });
+
+      function safeCell(v) { if (v == null) return ''; return String(v).trim(); }
+
+      function readFileAsBinary(file) {
+        return new Promise((res, rej) => {
+          const reader = new FileReader();
+          reader.onload = (e) => res(e.target.result);
+          reader.onerror = rej;
+          reader.readAsBinaryString(file);
+        });
+      }
+
+      function fillSelect(sel, opts) {
+        const el = $(sel);
+        el.innerHTML = '<option value="">-</option>';
+        opts.forEach(o => { const op = document.createElement('option'); op.value = o.idx; op.textContent = o.label; el.appendChild(op); });
+      }
+
+      function autoMap(headerRow) {
+        const h = headerRow.map(x => String(x || '').toLowerCase());
+        function find(re) { const idx = h.findIndex(t => re.test(t)); return idx >= 0 ? idx : ''; }
+        $('#mapName').value = find(/nama|name|participant|peserta/);
+        $('#mapTeam').value = find(/team|tim/);
+        $('#mapRace').value = find(/norace|no race|race|race no|no\W*race|no/);
+        $('#mapStart').value = find(/start|waktu start|time start/);
+        $('#mapFinish').value = find(/finish|end|time finish/);
+      }
+
+      function renderPreviewTable(aoa, hasHeader) {
+        const headerRow = aoa[0] || [];
+        const headerHtml = headerRow.map(h => `<th>${escapeHtml(h || '')}</th>`).join('');
+        $('#previewHeader').innerHTML = `<tr>${headerHtml}</tr>`;
+        const max = Math.min(10, aoa.length);
+        const body = [];
+        for (let r = 0; r < max; r++) {
+          const row = aoa[r] || [];
+          const cols = headerRow.length;
+          const cells = [];
+          for (let c = 0; c < cols; c++) {
+            const val = row[c] != null ? String(row[c]) : '';
+            cells.push(`<td>${escapeHtml(val)}</td>`);
+          }
+          body.push(`<tr>${cells.join('')}</tr>`);
+        }
+        $('#previewBody').innerHTML = body.join('');
+      }
+
+      // parse timestamp heuristics
+      function parsePossibleTimestamp(v) {
+        if (v == null || v === '') return null;
+        // Excel serial number (number)
+        if (typeof v === 'number') {
+          // Excel epoch (days since 1899-12-31)
+          const epoch = Date.UTC(1899, 11, 30);
+          const millis = Math.round(v * 24 * 60 * 60 * 1000);
+          return epoch + millis;
+        }
+        const s = String(v).trim();
+        // ISO or common formats
+        const d = Date.parse(s);
+        if (!isNaN(d)) return d;
+        // HH:MM or HH:MM:SS(.ms)
+        const m = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/);
+        if (m) {
+          const now = new Date();
+          now.setHours(Number(m[1])); now.setMinutes(Number(m[2]));
+          now.setSeconds(m[3] ? Number(m[3]) : 0); now.setMilliseconds(m[4] ? Number(m[4].padEnd(3, '0')) : 0);
+          return now.getTime();
+        }
+        // dd/mm/yyyy hh:mm variations: try manual parse
+        const parts = s.split(/[\s,]+/);
+        for (const p of parts) {
+          const dp = Date.parse(p);
+          if (!isNaN(dp)) return dp;
+        }
+        return null;
+      }
+
+      /* -------------------------
+         Startup demo + load
+      ------------------------- */
+      loadState();
+      if (state.participants.length === 0) {
+        // sample entries for first run
+        addParticipant({ raceNo: '1', name: 'Rider A', team: 'Team Red' });
+        addParticipant({ raceNo: '2', name: 'Rider B', team: 'Team Blue' });
+        addParticipant({ raceNo: '3', name: 'Rider C', team: 'Team Green' });
+        state.participants.forEach(p => { p.start = null; p.finish = null; p.running = false; });
+        saveState();
+      } else {
+        // ensure seq ahead
+        state.seq = Math.max(state.seq, state.participants.length + 1);
+      }
+
+      renderAll(); tick();
+
+      // expose undo via button
+      $('#undoBtn').addEventListener('click', undoLast);
+
+    })();
+  </script>
+</body>
+
+</html>
